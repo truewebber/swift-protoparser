@@ -98,7 +98,7 @@ if case .success(let set) = SwiftProtoParser.parseFile("service.proto") {
 
 ## Key Constraints
 
-- **Swift 5.10+** minimum
+- **Swift 6.2+** minimum
 - **Proto3 and Proto2** syntax versions supported
 - **No external dependencies** except SwiftProtobuf
 - **Thread-safe**: `parseFile` / `parseDirectory` are pure static functions

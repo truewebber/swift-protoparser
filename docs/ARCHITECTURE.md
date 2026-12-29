@@ -307,7 +307,7 @@ message Request {
 
 ## 9. Technology Stack
 
-- **Swift 5.10+**
+- **Swift 6.2+**
 - **swift-protobuf 1.44.0+** — for `Google_Protobuf_*` descriptor types
 - **Swift Package Manager** — dependency management
 - **XCTest** — testing

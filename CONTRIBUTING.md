@@ -6,7 +6,7 @@ Thank you for your interest in contributing to SwiftProtoParser! We welcome cont
 
 ### Prerequisites
 
-- **Swift 5.10+**
+- **Swift 6.2+**
 - **Xcode 15.0+** (for macOS development)
 - **Git** for version control
 
@@ -60,7 +60,7 @@ What you expected to happen.
 
 **Environment**
 - SwiftProtoParser version: [e.g. 1.0.0]
-- Swift version: [e.g. 5.9]
+- Swift version: [e.g. 6.2]
 - Platform: [e.g. macOS 14.0, iOS 17.0]
 
 **Additional Context**

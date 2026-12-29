@@ -44,7 +44,7 @@ Create a fully native Swift library, similar to [go-protoparser](https://github.
 ## 4. Technical Requirements
 
 ### 4.1 Platforms and Versions
-- **Swift versions**: 5.9+
+- **Swift versions**: 6.2+
 - **Supported platforms**: iOS, macOS, Linux, all platforms supported by Swift
 
 ### 4.2 Performance
@@ -100,7 +100,7 @@ Create a fully native Swift library, similar to [go-protoparser](https://github.
 ### 7.1 Technical Limitations
 - **Proto3 only**: conscious decision to not support Proto2
 - **Dependency on swift-protobuf**: use of existing components
-- **Swift 5.9+**: no support for older versions
+- **Swift 6.2+**: no support for older versions
 
 ### 7.2 Risks
 - **Parsing complexity**: Protocol Buffers have complex specification

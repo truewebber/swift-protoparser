@@ -195,7 +195,7 @@ for regression detection in the development workflow.
 
 ## Requirements
 
-- Swift 5.10+
+- Swift 6.2+
 - macOS 12.0+ / iOS 15.0+ / watchOS 8.0+ / tvOS 15.0+
 - Linux (Ubuntu 20.04+)
 
