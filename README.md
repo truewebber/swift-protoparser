@@ -201,7 +201,7 @@ for regression detection in the development workflow.
 
 ## Dependencies
 
-- [SwiftProtobuf](https://github.com/apple/swift-protobuf) 1.29.0+ (for descriptor generation)
+- [SwiftProtobuf](https://github.com/apple/swift-protobuf) 1.44.0+ (for descriptor generation)
 
 ## Documentation
 

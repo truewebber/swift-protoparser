@@ -18,7 +18,7 @@ let package = Package(
     )
   ],
   dependencies: [
-    .package(url: "https://github.com/apple/swift-protobuf.git", from: "1.33.0")
+    .package(url: "https://github.com/apple/swift-protobuf.git", from: "1.44.0")
   ],
   targets: [
     .target(
