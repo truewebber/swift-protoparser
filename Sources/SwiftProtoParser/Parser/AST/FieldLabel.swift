@@ -1,7 +1,7 @@
 import Foundation
 
 /// Represents the label/cardinality of a protobuf field.
-enum FieldLabel: String, CaseIterable, Equatable {
+enum FieldLabel: String, CaseIterable, Equatable, Sendable {
   /// Field appears exactly once (default in proto3, implicit).
   case singular = "singular"
 

@@ -1,7 +1,7 @@
 import Foundation
 
 /// Represents a protobuf option declaration.
-struct OptionNode: Equatable {
+struct OptionNode: Equatable, Sendable {
   /// The option name (e.g., "java_package", "deprecated", or "buf.validate.field" for custom options).
   let name: String
 
@@ -27,7 +27,7 @@ struct OptionNode: Equatable {
 }
 
 /// Represents the value of a protobuf option.
-enum OptionValue: Equatable {
+enum OptionValue: Equatable, Sendable {
   case string(String)
   case number(Double)
   case boolean(Bool)

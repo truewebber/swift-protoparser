@@ -1,7 +1,7 @@
 import Foundation
 
 /// Represents the type of a protobuf field.
-indirect enum FieldType: Equatable {
+indirect enum FieldType: Equatable, Sendable {
   // Scalar types
   case double
   case float

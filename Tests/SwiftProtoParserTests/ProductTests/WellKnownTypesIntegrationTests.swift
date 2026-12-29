@@ -141,7 +141,7 @@ final class WellKnownTypesIntegrationTests: XCTestCase {
   /// protoc and stored in `Tests/TestResources/WellKnownDescriptors/<protoName>.pb`.
   private func assertMatches(
     protoName: String,
-    file: StaticString = #file,
+    file: StaticString = #filePath,
     line: UInt = #line
   ) throws {
     let protoRelativePath = "google/protobuf/\(protoName).proto"
@@ -239,8 +239,8 @@ final class WellKnownTypesIntegrationTests: XCTestCase {
 
   /// Returns the URL for a file inside `Tests/TestResources/`.
   private func testResourceURL(for relativePath: String) -> URL {
-    let thisFile = URL(fileURLWithPath: #file)
-    // #file → …/Tests/SwiftProtoParserTests/ProductTests/WellKnownTypesIntegrationTests.swift
+    let thisFile = URL(fileURLWithPath: #filePath)
+    // #filePath → …/Tests/SwiftProtoParserTests/ProductTests/WellKnownTypesIntegrationTests.swift
     let projectRoot =
       thisFile
       .deletingLastPathComponent()  // ProductTests

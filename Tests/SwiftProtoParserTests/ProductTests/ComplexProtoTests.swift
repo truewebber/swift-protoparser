@@ -823,8 +823,8 @@ final class ComplexProtoTests: XCTestCase {
   // MARK: - Helper Methods
 
   private func getTestResourcesPath() -> String {
-    // Use #file to determine the test directory location
-    let thisFileURL = URL(fileURLWithPath: #file)
+    // Use #filePath to determine the test directory location
+    let thisFileURL = URL(fileURLWithPath: #filePath)
     let projectDirectory = thisFileURL.deletingLastPathComponent().deletingLastPathComponent()
       .deletingLastPathComponent().deletingLastPathComponent()
     let resourcesPath = projectDirectory.appendingPathComponent("Tests/TestResources").path

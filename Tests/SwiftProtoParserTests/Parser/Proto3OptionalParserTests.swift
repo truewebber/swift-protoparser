@@ -169,7 +169,7 @@ final class Proto3OptionalParserTests: XCTestCase {
 
   // MARK: - Helpers
 
-  private func parse(_ proto: String, file: StaticString = #file, line: UInt = #line) -> ProtoAST? {
+  private func parse(_ proto: String, file: StaticString = #filePath, line: UInt = #line) -> ProtoAST? {
     let result = SwiftProtoParser.parseProtoString(proto)
     switch result {
     case .success(let ast): return ast
@@ -182,7 +182,7 @@ final class Proto3OptionalParserTests: XCTestCase {
   private func parseFields(
     _ proto: String,
     messageIndex: Int = 0,
-    file: StaticString = #file,
+    file: StaticString = #filePath,
     line: UInt = #line
   ) -> [FieldNode]? {
     guard let ast = parse(proto, file: file, line: line) else { return nil }

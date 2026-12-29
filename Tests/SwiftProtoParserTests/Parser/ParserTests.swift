@@ -44,7 +44,8 @@ final class ParserTests: XCTestCase {
     // Test with timeout protection
     let expectation = XCTestExpectation(description: "Parser completes")
     DispatchQueue.global().async {
-      let result = parser.parse()
+      // Parser is not Sendable, so the background closure builds its own instance from the tokens.
+      let result = Parser(tokens: tokens).parse()
 
       switch result {
       case .success(let ast):

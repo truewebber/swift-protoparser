@@ -14,14 +14,14 @@ final class ParserTrailingSemicolonTests: XCTestCase {
     SwiftProtoParser.parseProtoString(content)
   }
 
-  private func assertSuccess(_ content: String, file: StaticString = #file, line: UInt = #line) {
+  private func assertSuccess(_ content: String, file: StaticString = #filePath, line: UInt = #line) {
     let result = parse(content)
     if case .failure(let error) = result {
       XCTFail("Expected success but got error: \(error)", file: file, line: line)
     }
   }
 
-  private func assertFailure(_ content: String, file: StaticString = #file, line: UInt = #line) {
+  private func assertFailure(_ content: String, file: StaticString = #filePath, line: UInt = #line) {
     let result = parse(content)
     if case .success = result {
       XCTFail("Expected failure but parsing succeeded", file: file, line: line)

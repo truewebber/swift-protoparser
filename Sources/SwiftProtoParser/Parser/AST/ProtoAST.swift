@@ -1,7 +1,7 @@
 import Foundation
 
 /// Root AST node representing a complete .proto file.
-struct ProtoAST {
+struct ProtoAST: Sendable {
   /// Protocol Buffer syntax version (proto3 only supported).
   let syntax: ProtoVersion
 

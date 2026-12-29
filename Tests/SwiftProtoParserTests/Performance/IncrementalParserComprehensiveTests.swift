@@ -71,8 +71,8 @@ final class IncrementalParserComprehensiveTests: XCTestCase {
 
   // MARK: - Change Detection Tests
 
-  func testDetectChangesEmptyDirectory() throws {
-    let changeSet = try incrementalParser.detectChanges(in: tempDir.path, recursive: false)
+  func testDetectChangesEmptyDirectory() async throws {
+    let changeSet = try await incrementalParser.detectChanges(in: tempDir.path, recursive: false)
 
     XCTAssertTrue(changeSet.modifiedFiles.isEmpty)
     XCTAssertTrue(changeSet.affectedFiles.isEmpty)
@@ -82,7 +82,7 @@ final class IncrementalParserComprehensiveTests: XCTestCase {
     XCTAssertEqual(changeSet.totalAffected, 0)
   }
 
-  func testDetectChangesNewFiles() throws {
+  func testDetectChangesNewFiles() async throws {
     // Create proto files
     let protoContent = """
       syntax = "proto3";
@@ -99,7 +99,7 @@ final class IncrementalParserComprehensiveTests: XCTestCase {
     try protoContent.write(to: file1, atomically: true, encoding: .utf8)
     try protoContent.write(to: file2, atomically: true, encoding: .utf8)
 
-    let changeSet = try incrementalParser.detectChanges(in: tempDir.path, recursive: false)
+    let changeSet = try await incrementalParser.detectChanges(in: tempDir.path, recursive: false)
 
     XCTAssertTrue(changeSet.modifiedFiles.isEmpty)
     XCTAssertTrue(changeSet.affectedFiles.isEmpty)
@@ -112,7 +112,7 @@ final class IncrementalParserComprehensiveTests: XCTestCase {
     XCTAssertTrue(changeSet.addedFiles.contains(file2.path))
   }
 
-  func testDetectChangesRecursive() throws {
+  func testDetectChangesRecursive() async throws {
     // Create subdirectory with proto files
     let subDir = tempDir.appendingPathComponent("subdir")
     try FileManager.default.createDirectory(at: subDir, withIntermediateDirectories: true)
@@ -129,17 +129,17 @@ final class IncrementalParserComprehensiveTests: XCTestCase {
     try protoContent.write(to: subFile, atomically: true, encoding: .utf8)
 
     // Test recursive detection
-    let recursiveChangeSet = try incrementalParser.detectChanges(in: tempDir.path, recursive: true)
+    let recursiveChangeSet = try await incrementalParser.detectChanges(in: tempDir.path, recursive: true)
     XCTAssertEqual(recursiveChangeSet.addedFiles.count, 2)
 
     // Test non-recursive detection
-    let nonRecursiveChangeSet = try incrementalParser.detectChanges(in: tempDir.path, recursive: false)
+    let nonRecursiveChangeSet = try await incrementalParser.detectChanges(in: tempDir.path, recursive: false)
     XCTAssertEqual(nonRecursiveChangeSet.addedFiles.count, 1)
     XCTAssertTrue(nonRecursiveChangeSet.addedFiles.contains(mainFile.path))
     XCTAssertFalse(nonRecursiveChangeSet.addedFiles.contains(subFile.path))
   }
 
-  func testDetectChangesModifiedFiles() throws {
+  func testDetectChangesModifiedFiles() async throws {
     let originalContent = """
       syntax = "proto3";
       message Original { string name = 1; }
@@ -156,25 +156,25 @@ final class IncrementalParserComprehensiveTests: XCTestCase {
     try originalContent.write(to: protoFile, atomically: true, encoding: .utf8)
 
     // First detection - should show as added
-    let firstChangeSet = try incrementalParser.detectChanges(in: tempDir.path, recursive: false)
+    let firstChangeSet = try await incrementalParser.detectChanges(in: tempDir.path, recursive: false)
     XCTAssertEqual(firstChangeSet.addedFiles.count, 1)
 
     // Process the added file to establish baseline
-    _ = try incrementalParser.parseIncremental(changeSet: firstChangeSet)
+    _ = try await incrementalParser.parseIncremental(changeSet: firstChangeSet)
 
     // Wait a bit to ensure timestamp difference
-    Thread.sleep(forTimeInterval: 0.1)
+    try await Task.sleep(nanoseconds: 100_000_000)
 
     // Modify the file
     try modifiedContent.write(to: protoFile, atomically: true, encoding: .utf8)
 
     // Second detection - should show as modified
-    let secondChangeSet = try incrementalParser.detectChanges(in: tempDir.path, recursive: false)
+    let secondChangeSet = try await incrementalParser.detectChanges(in: tempDir.path, recursive: false)
     XCTAssertEqual(secondChangeSet.modifiedFiles.count, 1)
     XCTAssertTrue(secondChangeSet.modifiedFiles.contains(protoFile.path))
   }
 
-  func testDetectChangesRemovedFiles() throws {
+  func testDetectChangesRemovedFiles() async throws {
     let protoContent = """
       syntax = "proto3";
       message ToBeRemoved { string name = 1; }
@@ -186,21 +186,21 @@ final class IncrementalParserComprehensiveTests: XCTestCase {
     try protoContent.write(to: protoFile, atomically: true, encoding: .utf8)
 
     // First detection - establish baseline
-    let firstChangeSet = try incrementalParser.detectChanges(in: tempDir.path, recursive: false)
-    _ = try incrementalParser.parseIncremental(changeSet: firstChangeSet)
+    let firstChangeSet = try await incrementalParser.detectChanges(in: tempDir.path, recursive: false)
+    _ = try await incrementalParser.parseIncremental(changeSet: firstChangeSet)
 
     // Remove file
     try FileManager.default.removeItem(at: protoFile)
 
     // Second detection - should show as removed
-    let secondChangeSet = try incrementalParser.detectChanges(in: tempDir.path, recursive: false)
+    let secondChangeSet = try await incrementalParser.detectChanges(in: tempDir.path, recursive: false)
     XCTAssertEqual(secondChangeSet.removedFiles.count, 1)
     XCTAssertTrue(secondChangeSet.removedFiles.contains(protoFile.path))
   }
 
   // MARK: - Incremental Parsing Tests
 
-  func testParseIncrementalEmptyChangeSet() throws {
+  func testParseIncrementalEmptyChangeSet() async throws {
     let emptyChangeSet = IncrementalParser.ChangeSet(
       modifiedFiles: [],
       affectedFiles: [],
@@ -208,11 +208,11 @@ final class IncrementalParserComprehensiveTests: XCTestCase {
       removedFiles: []
     )
 
-    let results = try incrementalParser.parseIncremental(changeSet: emptyChangeSet)
+    let results = try await incrementalParser.parseIncremental(changeSet: emptyChangeSet)
     XCTAssertTrue(results.isEmpty)
   }
 
-  func testParseIncrementalNewFiles() throws {
+  func testParseIncrementalNewFiles() async throws {
     let protoContent = """
       syntax = "proto3";
       package test.incremental;
@@ -229,8 +229,8 @@ final class IncrementalParserComprehensiveTests: XCTestCase {
     try protoContent.write(to: file1, atomically: true, encoding: .utf8)
     try protoContent.write(to: file2, atomically: true, encoding: .utf8)
 
-    let changeSet = try incrementalParser.detectChanges(in: tempDir.path, recursive: false)
-    let results = try incrementalParser.parseIncremental(changeSet: changeSet)
+    let changeSet = try await incrementalParser.detectChanges(in: tempDir.path, recursive: false)
+    let results = try await incrementalParser.parseIncremental(changeSet: changeSet)
 
     XCTAssertEqual(results.count, 2)
 
@@ -248,7 +248,7 @@ final class IncrementalParserComprehensiveTests: XCTestCase {
 
   // MARK: - Streaming File Tests
 
-  func testParseStreamingFileSmall() throws {
+  func testParseStreamingFileSmall() async throws {
     let smallContent = """
       syntax = "proto3";
       message SmallMessage { string name = 1; }
@@ -257,7 +257,7 @@ final class IncrementalParserComprehensiveTests: XCTestCase {
     let smallFile = tempDir.appendingPathComponent("small.proto")
     try smallContent.write(to: smallFile, atomically: true, encoding: .utf8)
 
-    let result = try incrementalParser.parseStreamingFile(smallFile.path)
+    let result = try await incrementalParser.parseStreamingFile(smallFile.path)
 
     switch result {
     case .success(let ast):
@@ -268,11 +268,11 @@ final class IncrementalParserComprehensiveTests: XCTestCase {
     }
   }
 
-  func testParseStreamingFileNonExistent() {
+  func testParseStreamingFileNonExistent() async {
     let nonExistentFile = tempDir.appendingPathComponent("nonexistent.proto").path
 
     do {
-      let result = try incrementalParser.parseStreamingFile(nonExistentFile)
+      let result = try await incrementalParser.parseStreamingFile(nonExistentFile)
       switch result {
       case .success:
         XCTFail("Non-existent file should not parse successfully")
@@ -287,8 +287,8 @@ final class IncrementalParserComprehensiveTests: XCTestCase {
 
   // MARK: - Statistics Tests
 
-  func testGetStatisticsInitial() {
-    let stats = incrementalParser.getStatistics()
+  func testGetStatisticsInitial() async {
+    let stats = await incrementalParser.getStatistics()
 
     XCTAssertEqual(stats.totalFilesTracked, 0)
     XCTAssertEqual(stats.filesProcessedIncrementally, 0)
@@ -299,7 +299,7 @@ final class IncrementalParserComprehensiveTests: XCTestCase {
     XCTAssertEqual(stats.incrementalEfficiency, 0.0)
   }
 
-  func testStatisticsAfterParsing() throws {
+  func testStatisticsAfterParsing() async throws {
     let protoContent = """
       syntax = "proto3";
       message StatsMessage { string data = 1; }
@@ -308,10 +308,10 @@ final class IncrementalParserComprehensiveTests: XCTestCase {
     let protoFile = tempDir.appendingPathComponent("stats.proto")
     try protoContent.write(to: protoFile, atomically: true, encoding: .utf8)
 
-    let changeSet = try incrementalParser.detectChanges(in: tempDir.path, recursive: false)
-    _ = try incrementalParser.parseIncremental(changeSet: changeSet)
+    let changeSet = try await incrementalParser.detectChanges(in: tempDir.path, recursive: false)
+    _ = try await incrementalParser.parseIncremental(changeSet: changeSet)
 
-    let stats = incrementalParser.getStatistics()
+    let stats = await incrementalParser.getStatistics()
 
     XCTAssertEqual(stats.totalFilesTracked, 1)
     XCTAssertEqual(stats.filesProcessedIncrementally, 1)
@@ -322,7 +322,7 @@ final class IncrementalParserComprehensiveTests: XCTestCase {
 
   // MARK: - Reset Tests
 
-  func testReset() throws {
+  func testReset() async throws {
     let protoContent = """
       syntax = "proto3";
       message ResetMessage { string data = 1; }
@@ -332,21 +332,21 @@ final class IncrementalParserComprehensiveTests: XCTestCase {
     try protoContent.write(to: protoFile, atomically: true, encoding: .utf8)
 
     // Parse some files to populate state
-    let changeSet = try incrementalParser.detectChanges(in: tempDir.path, recursive: false)
-    _ = try incrementalParser.parseIncremental(changeSet: changeSet)
+    let changeSet = try await incrementalParser.detectChanges(in: tempDir.path, recursive: false)
+    _ = try await incrementalParser.parseIncremental(changeSet: changeSet)
 
     // Verify state is populated
-    let statsBefore = incrementalParser.getStatistics()
+    let statsBefore = await incrementalParser.getStatistics()
     XCTAssertGreaterThan(statsBefore.totalFilesTracked, 0)
 
     // Reset
-    incrementalParser.reset()
+    await incrementalParser.reset()
 
     // Wait for async reset to complete
-    Thread.sleep(forTimeInterval: 0.1)
+    try await Task.sleep(nanoseconds: 100_000_000)
 
     // Verify state is cleared
-    let statsAfter = incrementalParser.getStatistics()
+    let statsAfter = await incrementalParser.getStatistics()
     XCTAssertEqual(statsAfter.totalFilesTracked, 0)
     XCTAssertEqual(statsAfter.filesProcessedIncrementally, 0)
     XCTAssertEqual(statsAfter.totalParsingTime, 0.0)
@@ -354,11 +354,11 @@ final class IncrementalParserComprehensiveTests: XCTestCase {
 
   // MARK: - Edge Cases and Error Handling Tests
 
-  func testDetectChangesInvalidDirectory() {
+  func testDetectChangesInvalidDirectory() async {
     let invalidDir = "/nonexistent/directory/path"
 
     do {
-      _ = try incrementalParser.detectChanges(in: invalidDir, recursive: false)
+      _ = try await incrementalParser.detectChanges(in: invalidDir, recursive: false)
       XCTFail("Should fail for invalid directory")
     }
     catch {
@@ -388,7 +388,7 @@ final class IncrementalParserComprehensiveTests: XCTestCase {
     XCTAssertFalse(emptyChangeSet.hasChanges)
   }
 
-  func testBatchProcessingIndirectly() throws {
+  func testBatchProcessingIndirectly() async throws {
     // Test batch processing indirectly by creating many files
     // This will exercise the internal chunking logic without direct access
     let protoContent = """
@@ -403,8 +403,8 @@ final class IncrementalParserComprehensiveTests: XCTestCase {
       try content.write(to: file, atomically: true, encoding: .utf8)
     }
 
-    let changeSet = try incrementalParser.detectChanges(in: tempDir.path, recursive: false)
-    let results = try incrementalParser.parseIncremental(changeSet: changeSet)
+    let changeSet = try await incrementalParser.detectChanges(in: tempDir.path, recursive: false)
+    let results = try await incrementalParser.parseIncremental(changeSet: changeSet)
 
     XCTAssertEqual(results.count, 10)
 
@@ -421,7 +421,7 @@ final class IncrementalParserComprehensiveTests: XCTestCase {
 
   // MARK: - Integration Tests
 
-  func testFullIncrementalWorkflow() throws {
+  func testFullIncrementalWorkflow() async throws {
     // Test complete workflow: detect changes -> parse -> modify -> detect again -> parse
 
     let originalContent = """
@@ -437,17 +437,17 @@ final class IncrementalParserComprehensiveTests: XCTestCase {
     try originalContent.write(to: workflowFile, atomically: true, encoding: .utf8)
 
     // Step 1: Initial detection and parsing
-    let changeSet1 = try incrementalParser.detectChanges(in: tempDir.path, recursive: false)
+    let changeSet1 = try await incrementalParser.detectChanges(in: tempDir.path, recursive: false)
     XCTAssertEqual(changeSet1.addedFiles.count, 1)
 
-    let results1 = try incrementalParser.parseIncremental(changeSet: changeSet1)
+    let results1 = try await incrementalParser.parseIncremental(changeSet: changeSet1)
     XCTAssertEqual(results1.count, 1)
 
     // Step 2: No changes - should detect nothing
-    let changeSet2 = try incrementalParser.detectChanges(in: tempDir.path, recursive: false)
+    let changeSet2 = try await incrementalParser.detectChanges(in: tempDir.path, recursive: false)
     XCTAssertFalse(changeSet2.hasChanges)
 
-    let results2 = try incrementalParser.parseIncremental(changeSet: changeSet2)
+    let results2 = try await incrementalParser.parseIncremental(changeSet: changeSet2)
     XCTAssertTrue(results2.isEmpty)
 
     // Step 3: Modify file
@@ -462,14 +462,14 @@ final class IncrementalParserComprehensiveTests: XCTestCase {
       """
 
     // Wait a bit to ensure timestamp difference
-    Thread.sleep(forTimeInterval: 0.1)
+    try await Task.sleep(nanoseconds: 100_000_000)
     try modifiedContent.write(to: workflowFile, atomically: true, encoding: .utf8)
 
     // Step 4: Detect modification
-    let changeSet3 = try incrementalParser.detectChanges(in: tempDir.path, recursive: false)
+    let changeSet3 = try await incrementalParser.detectChanges(in: tempDir.path, recursive: false)
     XCTAssertEqual(changeSet3.modifiedFiles.count, 1)
 
-    let results3 = try incrementalParser.parseIncremental(changeSet: changeSet3)
+    let results3 = try await incrementalParser.parseIncremental(changeSet: changeSet3)
     XCTAssertEqual(results3.count, 1)
 
     // Verify the modification was parsed correctly
@@ -481,7 +481,7 @@ final class IncrementalParserComprehensiveTests: XCTestCase {
     }
 
     // Step 5: Check statistics
-    let finalStats = incrementalParser.getStatistics()
+    let finalStats = await incrementalParser.getStatistics()
     XCTAssertEqual(finalStats.totalFilesTracked, 1)
     XCTAssertEqual(finalStats.filesProcessedIncrementally, 2)  // initial + modification
     XCTAssertGreaterThan(finalStats.totalParsingTime, 0.0)
@@ -489,7 +489,7 @@ final class IncrementalParserComprehensiveTests: XCTestCase {
 
   // MARK: - Coverage Enhancement Tests
 
-  func testParseStreamingFileHuge() throws {
+  func testParseStreamingFileHuge() async throws {
     // Test large file streaming path by creating a file bigger than maxInMemorySize
     let streamingConfig = IncrementalParser.Configuration(
       maxInMemorySize: 1024,  // 1KB - very small to trigger streaming
@@ -521,7 +521,7 @@ final class IncrementalParserComprehensiveTests: XCTestCase {
     // This should trigger parseFileInChunks due to small maxInMemorySize
     // It might fail due to memory limits, which is expected behavior
     do {
-      let result = try streamingParser.parseStreamingFile(hugeFile.path)
+      let result = try await streamingParser.parseStreamingFile(hugeFile.path)
 
       switch result {
       case .success(let ast):
@@ -540,7 +540,7 @@ final class IncrementalParserComprehensiveTests: XCTestCase {
     }
   }
 
-  func testCacheHitScenario() throws {
+  func testCacheHitScenario() async throws {
     let protoContent = """
       syntax = "proto3";
       package cache.test;
@@ -551,17 +551,17 @@ final class IncrementalParserComprehensiveTests: XCTestCase {
     try protoContent.write(to: cacheFile, atomically: true, encoding: .utf8)
 
     // First parse - should miss cache and populate it
-    let changeSet1 = try incrementalParser.detectChanges(in: tempDir.path, recursive: false)
-    let results1 = try incrementalParser.parseIncremental(changeSet: changeSet1)
+    let changeSet1 = try await incrementalParser.detectChanges(in: tempDir.path, recursive: false)
+    let results1 = try await incrementalParser.parseIncremental(changeSet: changeSet1)
     XCTAssertEqual(results1.count, 1)
 
     // Parse the same file again with same content - should hit cache
-    let changeSet2 = try incrementalParser.detectChanges(in: tempDir.path, recursive: false)
-    _ = try incrementalParser.parseIncremental(changeSet: changeSet2)
+    let changeSet2 = try await incrementalParser.detectChanges(in: tempDir.path, recursive: false)
+    _ = try await incrementalParser.parseIncremental(changeSet: changeSet2)
 
     // Should be empty since no changes detected, but let's force a cache hit
     // by directly calling parseStreamingFile on the same content
-    let result = try incrementalParser.parseStreamingFile(cacheFile.path)
+    let result = try await incrementalParser.parseStreamingFile(cacheFile.path)
 
     switch result {
     case .success(let ast):
@@ -572,7 +572,7 @@ final class IncrementalParserComprehensiveTests: XCTestCase {
     }
   }
 
-  func testDependencyExtraction() throws {
+  func testDependencyExtraction() async throws {
     let protoWithoutImports = """
       syntax = "proto3";
       package deps.test;
@@ -587,8 +587,8 @@ final class IncrementalParserComprehensiveTests: XCTestCase {
     try protoWithoutImports.write(to: depsFile, atomically: true, encoding: .utf8)
 
     // Parse file to extract dependencies (tests internal dependency extraction)
-    let changeSet = try incrementalParser.detectChanges(in: tempDir.path, recursive: false)
-    let results = try incrementalParser.parseIncremental(changeSet: changeSet)
+    let changeSet = try await incrementalParser.detectChanges(in: tempDir.path, recursive: false)
+    let results = try await incrementalParser.parseIncremental(changeSet: changeSet)
 
     XCTAssertEqual(results.count, 1)
 
@@ -602,12 +602,12 @@ final class IncrementalParserComprehensiveTests: XCTestCase {
     }
   }
 
-  func testErrorPathsAndEdgeCases() throws {
+  func testErrorPathsAndEdgeCases() async throws {
     // Test file that doesn't exist during change detection
     let nonExistentDir = tempDir.appendingPathComponent("nonexistent")
 
     do {
-      _ = try incrementalParser.detectChanges(in: nonExistentDir.path, recursive: false)
+      _ = try await incrementalParser.detectChanges(in: nonExistentDir.path, recursive: false)
       XCTFail("Should fail for non-existent directory")
     }
     catch {
@@ -624,8 +624,8 @@ final class IncrementalParserComprehensiveTests: XCTestCase {
     let malformedFile = tempDir.appendingPathComponent("malformed.proto")
     try malformedContent.write(to: malformedFile, atomically: true, encoding: .utf8)
 
-    let changeSet = try incrementalParser.detectChanges(in: tempDir.path, recursive: false)
-    let results = try incrementalParser.parseIncremental(changeSet: changeSet)
+    let changeSet = try await incrementalParser.detectChanges(in: tempDir.path, recursive: false)
+    let results = try await incrementalParser.parseIncremental(changeSet: changeSet)
 
     XCTAssertEqual(results.count, 1)
 
@@ -638,7 +638,7 @@ final class IncrementalParserComprehensiveTests: XCTestCase {
     }
   }
 
-  func testEnumerationErrors() {
+  func testEnumerationErrors() async {
     // Test error in recursive enumeration by creating a file with restricted permissions
     let restrictedDir = tempDir.appendingPathComponent("restricted")
     try! FileManager.default.createDirectory(at: restrictedDir, withIntermediateDirectories: true)
@@ -649,7 +649,7 @@ final class IncrementalParserComprehensiveTests: XCTestCase {
 
     do {
       // This should work normally
-      let changeSet = try incrementalParser.detectChanges(in: restrictedDir.path, recursive: true)
+      let changeSet = try await incrementalParser.detectChanges(in: restrictedDir.path, recursive: true)
       XCTAssertGreaterThanOrEqual(changeSet.addedFiles.count, 0)
     }
     catch {
@@ -658,7 +658,7 @@ final class IncrementalParserComprehensiveTests: XCTestCase {
     }
   }
 
-  func testMemoryLimitExceeded() throws {
+  func testMemoryLimitExceeded() async throws {
     // Test scenario where memory limit would be exceeded during streaming
     let veryTinyConfig = IncrementalParser.Configuration(
       maxInMemorySize: 10,  // 10 bytes - impossibly small
@@ -680,7 +680,7 @@ final class IncrementalParserComprehensiveTests: XCTestCase {
 
     // This should either succeed with in-memory parsing or potentially fail with memory limit
     do {
-      let result = try tinyParser.parseStreamingFile(tinyFile.path)
+      let result = try await tinyParser.parseStreamingFile(tinyFile.path)
       switch result {
       case .success:
         XCTAssertTrue(true, "Successfully parsed despite tiny memory limit")
@@ -694,7 +694,7 @@ final class IncrementalParserComprehensiveTests: XCTestCase {
     }
   }
 
-  func testRemovedFilesProcessing() throws {
+  func testRemovedFilesProcessing() async throws {
     // Test to cover the removedFiles processing line
     let protoContent = """
       syntax = "proto3";
@@ -705,24 +705,24 @@ final class IncrementalParserComprehensiveTests: XCTestCase {
     try protoContent.write(to: removeFile, atomically: true, encoding: .utf8)
 
     // First detection - establish baseline
-    let firstChangeSet = try incrementalParser.detectChanges(in: tempDir.path, recursive: false)
-    _ = try incrementalParser.parseIncremental(changeSet: firstChangeSet)
+    let firstChangeSet = try await incrementalParser.detectChanges(in: tempDir.path, recursive: false)
+    _ = try await incrementalParser.parseIncremental(changeSet: firstChangeSet)
 
     // Remove the file
     try FileManager.default.removeItem(at: removeFile)
 
     // Second detection - should show as removed
-    let secondChangeSet = try incrementalParser.detectChanges(in: tempDir.path, recursive: false)
+    let secondChangeSet = try await incrementalParser.detectChanges(in: tempDir.path, recursive: false)
 
     // Process the changeSet with removed files to trigger the removal code path
-    let results = try incrementalParser.parseIncremental(changeSet: secondChangeSet)
+    let results = try await incrementalParser.parseIncremental(changeSet: secondChangeSet)
 
     // Results should be empty since we're only removing files
     XCTAssertTrue(results.isEmpty)
     XCTAssertEqual(secondChangeSet.removedFiles.count, 1)
   }
 
-  func testNewFileDetection() throws {
+  func testNewFileDetection() async throws {
     // Test the "new file, needs processing" path in hasFileChanged
     let newContent = """
       syntax = "proto3";
@@ -733,13 +733,13 @@ final class IncrementalParserComprehensiveTests: XCTestCase {
     try newContent.write(to: newFile, atomically: true, encoding: .utf8)
 
     // First time seeing this file - should trigger the "new file" path
-    let changeSet = try incrementalParser.detectChanges(in: tempDir.path, recursive: false)
+    let changeSet = try await incrementalParser.detectChanges(in: tempDir.path, recursive: false)
 
     XCTAssertEqual(changeSet.addedFiles.count, 1)
     XCTAssertTrue(changeSet.addedFiles.contains(newFile.path))
 
     // Parse it to complete the cycle
-    let results = try incrementalParser.parseIncremental(changeSet: changeSet)
+    let results = try await incrementalParser.parseIncremental(changeSet: changeSet)
     XCTAssertEqual(results.count, 1)
 
     // Verify successful parsing
@@ -749,5 +749,54 @@ final class IncrementalParserComprehensiveTests: XCTestCase {
     case .failure(let error):
       XCTFail("New file should parse successfully: \(error)")
     }
+  }
+
+  // MARK: - Concurrency Tests
+
+  func test_parseIncremental_whenCalledFromConcurrentTasks_countsEveryFile() async throws {
+    let fileCount = 8
+    var filePaths: [String] = []
+    for index in 0..<fileCount {
+      let file = tempDir.appendingPathComponent("concurrent_\(index).proto")
+      let content = """
+        syntax = "proto3";
+        message Concurrent\(index) { string value = 1; }
+        """
+      try content.write(to: file, atomically: true, encoding: .utf8)
+      filePaths.append(file.path)
+    }
+
+    let sharedParser = IncrementalParser(configuration: .default, cache: PerformanceCache(configuration: .default))
+
+    let parsedFiles = try await withThrowingTaskGroup(of: Int.self) { group in
+      for filePath in filePaths {
+        group.addTask {
+          let changeSet = IncrementalParser.ChangeSet(
+            modifiedFiles: [],
+            affectedFiles: [],
+            addedFiles: [filePath],
+            removedFiles: []
+          )
+          let results = try await sharedParser.parseIncremental(changeSet: changeSet)
+          return results.values.filter { result in
+            if case .success = result {
+              return true
+            }
+            return false
+          }.count
+        }
+      }
+
+      var total = 0
+      for try await parsed in group {
+        total += parsed
+      }
+      return total
+    }
+
+    XCTAssertEqual(parsedFiles, fileCount)
+
+    let stats = await sharedParser.getStatistics()
+    XCTAssertEqual(stats.filesProcessedIncrementally, fileCount)
   }
 }

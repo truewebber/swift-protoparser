@@ -1,7 +1,7 @@
 import Foundation
 
 /// Represents a protobuf enum definition.
-struct EnumNode: Equatable {
+struct EnumNode: Equatable, Sendable {
   /// The enum name.
   let name: String
 
@@ -60,7 +60,7 @@ struct EnumNode: Equatable {
 }
 
 /// Represents a value within a protobuf enum.
-struct EnumValueNode: Equatable {
+struct EnumValueNode: Equatable, Sendable {
   /// The value name.
   let name: String
 

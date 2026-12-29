@@ -8,7 +8,7 @@ import Foundation
 /// - Dependency graph management
 /// - Batch processing optimization
 /// - Memory-efficient streaming for large files
-final class IncrementalParser {
+actor IncrementalParser {
 
   // MARK: - File Change Tracking
 
@@ -99,8 +99,6 @@ final class IncrementalParser {
   private let configuration: Configuration
   private let cache: PerformanceCache
   private var fileMetadata: [String: FileMetadata] = [:]
-  private let queue = DispatchQueue(label: "com.swiftprotoparser.incremental", attributes: .concurrent)
-  private let fileManager = FileManager.default
 
   // MARK: - Statistics
 
@@ -153,8 +151,7 @@ final class IncrementalParser {
     // Scan directory for current proto files
     let currentFiles = try scanProtoFiles(in: directoryPath, recursive: recursive)
 
-    // Read previous files with synchronization
-    let previousFiles = queue.sync { Set(fileMetadata.keys) }
+    let previousFiles = Set(fileMetadata.keys)
 
     // Determine added and removed files
     let addedFiles = currentFiles.subtracting(previousFiles)
@@ -168,14 +165,10 @@ final class IncrementalParser {
     for filePath in commonFiles where try hasFileChanged(filePath) {
       modifiedFiles.insert(filePath)
 
-      // Add dependent files to affected set with synchronization
-      let dependents = queue.sync { () -> Set<String> in
-        if let metadata = fileMetadata[filePath] {
-          return metadata.dependents
-        }
-        return Set()
+      // Add dependent files to affected set
+      if let metadata = fileMetadata[filePath] {
+        affectedFiles.formUnion(metadata.dependents)
       }
-      affectedFiles.formUnion(dependents)
     }
 
     // Update statistics
@@ -207,16 +200,14 @@ final class IncrementalParser {
   func parseIncremental(
     changeSet: ChangeSet,
     importPaths: [String] = []
-  ) throws -> [String: Result<ProtoAST, ProtoParseError>] {
+  ) async throws -> [String: Result<ProtoAST, ProtoParseError>] {
 
     let startTime = Date()
     var results: [String: Result<ProtoAST, ProtoParseError>] = [:]
 
-    // Remove deleted files from metadata with synchronization
-    queue.async(flags: .barrier) {
-      for removedFile in changeSet.removedFiles {
-        self.fileMetadata.removeValue(forKey: removedFile)
-      }
+    // Remove deleted files from metadata
+    for removedFile in changeSet.removedFiles {
+      fileMetadata.removeValue(forKey: removedFile)
     }
 
     // Files that need processing
@@ -233,7 +224,7 @@ final class IncrementalParser {
     let batches = filesArray.chunked(into: configuration.maxParallelFiles)
 
     for batch in batches {
-      let batchResults = try processBatch(batch, importPaths: importPaths)
+      let batchResults = try await processBatch(batch, importPaths: importPaths)
       results.merge(batchResults) { _, new in new }
     }
 
@@ -246,7 +237,7 @@ final class IncrementalParser {
         filesProcessedFromScratch: stats.filesProcessedFromScratch,
         totalParsingTime: stats.totalParsingTime + processingTime,
         incrementalSavings: stats.incrementalSavings,
-        memoryPeakUsage: max(stats.memoryPeakUsage, self.getCurrentMemoryUsage())
+        memoryPeakUsage: max(stats.memoryPeakUsage, getCurrentMemoryUsage())
       )
     }
 
@@ -280,15 +271,13 @@ final class IncrementalParser {
   /// Get current incremental parsing statistics.
   /// - Returns: Current statistics.
   func getStatistics() -> Statistics {
-    return queue.sync { stats }
+    return stats
   }
 
   /// Clear all tracking metadata and statistics.
   func reset() {
-    queue.async(flags: .barrier) {
-      self.fileMetadata.removeAll()
-      self.resetStatistics()
-    }
+    fileMetadata.removeAll()
+    resetStatistics()
   }
 
   // MARK: - Private Implementation
@@ -300,7 +289,11 @@ final class IncrementalParser {
       // Use recursive enumeration
       let url = URL(fileURLWithPath: directoryPath)
       guard
-        let enumerator = fileManager.enumerator(at: url, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])
+        let enumerator = FileManager.default.enumerator(
+          at: url,
+          includingPropertiesForKeys: nil,
+          options: [.skipsHiddenFiles]
+        )
       else {
         throw ProtoParseError.ioError(
           underlying: NSError(
@@ -317,7 +310,7 @@ final class IncrementalParser {
     }
     else {
       // Use simple directory contents for non-recursive
-      let contents = try fileManager.contentsOfDirectory(atPath: directoryPath)
+      let contents = try FileManager.default.contentsOfDirectory(atPath: directoryPath)
       for fileName in contents where fileName.hasSuffix(".proto") {
         let fullPath = (directoryPath as NSString).appendingPathComponent(fileName)
         protoFiles.insert(fullPath)
@@ -328,15 +321,12 @@ final class IncrementalParser {
   }
 
   private func hasFileChanged(_ filePath: String) throws -> Bool {
-    // Read existing metadata with synchronization
-    let existingMetadata = queue.sync { fileMetadata[filePath] }
-
-    guard let metadata = existingMetadata else {
+    guard let metadata = fileMetadata[filePath] else {
       // New file, needs processing
       return true
     }
 
-    let attributes = try fileManager.attributesOfItem(atPath: filePath)
+    let attributes = try FileManager.default.attributesOfItem(atPath: filePath)
     guard let modificationDate = attributes[.modificationDate] as? Date,
       let fileSize = attributes[.size] as? Int64
     else {
@@ -364,14 +354,14 @@ final class IncrementalParser {
   private func processBatch(
     _ batch: [String],
     importPaths: [String]
-  ) throws -> [String: Result<ProtoAST, ProtoParseError>] {
+  ) async throws -> [String: Result<ProtoAST, ProtoParseError>] {
 
     // Use a simple sequential approach to avoid all concurrency warnings
     // while still benefiting from parallel processing at the batch level
     var batchResults: [String: Result<ProtoAST, ProtoParseError>] = [:]
 
     for filePath in batch {
-      let result = parseFileWithCaching(filePath, importPaths: importPaths)
+      let result = await parseFileWithCaching(filePath, importPaths: importPaths)
       batchResults[filePath] = result
     }
 
@@ -381,7 +371,7 @@ final class IncrementalParser {
   private func parseFileWithCaching(
     _ filePath: String,
     importPaths: [String]
-  ) -> Result<ProtoAST, ProtoParseError> {
+  ) async -> Result<ProtoAST, ProtoParseError> {
 
     do {
       let content = try String(contentsOfFile: filePath, encoding: .utf8)
@@ -389,7 +379,7 @@ final class IncrementalParser {
 
       // Check cache first
       if configuration.enableResultCaching,
-        let cachedAST = cache.getCachedAST(for: filePath, contentHash: contentHash)
+        let cachedAST = await cache.getCachedAST(for: filePath, contentHash: contentHash)
       {
         return .success(cachedAST)
       }
@@ -406,7 +396,7 @@ final class IncrementalParser {
 
         if configuration.enableResultCaching {
           let fileSize = try getFileSize(filePath)
-          cache.cacheAST(ast, for: filePath, contentHash: contentHash, fileSize: fileSize, parseTime: parseTime)
+          await cache.cacheAST(ast, for: filePath, contentHash: contentHash, fileSize: fileSize, parseTime: parseTime)
         }
 
         return .success(ast)
@@ -462,7 +452,7 @@ final class IncrementalParser {
 
   private func updateFileMetadata(_ filePath: String, content: String, contentHash: String) {
     do {
-      let attributes = try fileManager.attributesOfItem(atPath: filePath)
+      let attributes = try FileManager.default.attributesOfItem(atPath: filePath)
       guard let modificationDate = attributes[.modificationDate] as? Date,
         let fileSize = attributes[.size] as? Int64
       else {
@@ -481,10 +471,7 @@ final class IncrementalParser {
         dependents: Set()  // Will be populated when building dependency graph
       )
 
-      // Synchronize access to fileMetadata dictionary
-      queue.async(flags: .barrier) {
-        self.fileMetadata[filePath] = metadata
-      }
+      fileMetadata[filePath] = metadata
 
     }
     catch {
@@ -512,7 +499,7 @@ final class IncrementalParser {
   }
 
   private func getFileSize(_ filePath: String) throws -> Int64 {
-    let attributes = try fileManager.attributesOfItem(atPath: filePath)
+    let attributes = try FileManager.default.attributesOfItem(atPath: filePath)
     return attributes[.size] as? Int64 ?? 0
   }
 
@@ -555,12 +542,10 @@ final class IncrementalParser {
     #endif
   }
 
-  private func updateStats(_ update: @escaping (inout Statistics) -> Void) {
-    queue.async(flags: .barrier) {
-      var newStats = self.stats
-      update(&newStats)
-      self.stats = newStats
-    }
+  private func updateStats(_ update: (inout Statistics) -> Void) {
+    var newStats = stats
+    update(&newStats)
+    stats = newStats
   }
 
   private func resetStatistics() {

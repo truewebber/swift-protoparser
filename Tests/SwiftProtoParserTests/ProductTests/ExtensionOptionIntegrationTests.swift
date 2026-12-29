@@ -104,7 +104,7 @@ final class ExtensionOptionIntegrationTests: XCTestCase {
     protoName: String,
     protoFile: String,
     inDirectory directory: String,
-    file: StaticString = #file,
+    file: StaticString = #filePath,
     line: UInt = #line
   ) throws {
     let protoPath = testResourcePath(for: "\(directory)/\(protoFile)")
@@ -134,7 +134,7 @@ final class ExtensionOptionIntegrationTests: XCTestCase {
     protoName: String,
     protoFile: String,
     inDirectory directory: String,
-    file: StaticString = #file,
+    file: StaticString = #filePath,
     line: UInt = #line
   ) throws {
     let protoPath = testResourcePath(for: "\(directory)/\(protoFile)")
@@ -396,7 +396,7 @@ final class ExtensionOptionIntegrationTests: XCTestCase {
   // MARK: - Path helpers
 
   private func testResourcePath(for relativePath: String) -> String {
-    let thisFile = URL(fileURLWithPath: #file)
+    let thisFile = URL(fileURLWithPath: #filePath)
     let projectRoot =
       thisFile
       .deletingLastPathComponent()  // ProductTests

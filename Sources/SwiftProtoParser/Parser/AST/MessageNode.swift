@@ -8,7 +8,7 @@ import Foundation
 /// - `reserved 5;` → `ReservedNumberRange(start: 5, end: 5)`
 /// - `reserved 1 to 10;` → `ReservedNumberRange(start: 1, end: 10)`
 /// - `reserved 1 to max;` → `ReservedNumberRange(start: 1, end: ReservedNumberRange.maxSentinel)`
-struct ReservedNumberRange: Equatable {
+struct ReservedNumberRange: Equatable, Sendable {
   /// Sentinel value stored in `end` when the `max` keyword is used.
   /// Chosen so that descriptor builders can handle message and enum cases correctly:
   /// - Message descriptor (exclusive end): `end = 536_870_912`
@@ -39,7 +39,7 @@ struct ReservedNumberRange: Equatable {
 /// A single `declaration = { ... }` entry inside an extension range options block.
 ///
 /// Corresponds to `ExtensionRangeOptions.Declaration` in descriptor.proto.
-struct ExtensionRangeDeclarationNode: Equatable {
+struct ExtensionRangeDeclarationNode: Equatable, Sendable {
   /// The extension field number this declaration applies to.
   let number: Int32?
   /// The fully-qualified name of the extension field (e.g. `.foo.bar_ext`).
@@ -56,7 +56,7 @@ struct ExtensionRangeDeclarationNode: Equatable {
 ///
 /// Corresponds to `ExtensionRangeOptions` in descriptor.proto.
 /// Parsed from the `[declaration = { ... }, verification = STATE]` syntax.
-struct ExtensionRangeOptionsNode: Equatable {
+struct ExtensionRangeOptionsNode: Equatable, Sendable {
   /// Zero or more `declaration = { ... }` entries.
   let declarations: [ExtensionRangeDeclarationNode]
   /// The verification state: `"DECLARATION"` or `"UNVERIFIED"`.
@@ -69,7 +69,7 @@ struct ExtensionRangeOptionsNode: Equatable {
 /// using the `extend` keyword. The `end` value is stored **exclusive** (as
 /// required by the protobuf descriptor format), i.e. the parsed `M` in
 /// `extensions N to M` is stored as `M + 1`, and `max` maps to `536870912`.
-struct ExtensionRangeNode: Equatable {
+struct ExtensionRangeNode: Equatable, Sendable {
   /// The first field number in the range (inclusive).
   let start: Int32
   /// One past the last field number in the range (exclusive), matching the descriptor format.
@@ -87,7 +87,7 @@ struct ExtensionRangeNode: Equatable {
 // MARK: - MessageNode
 
 /// Represents a protobuf message definition.
-struct MessageNode: Equatable {
+struct MessageNode: Equatable, Sendable {
   /// The message name.
   let name: String
 
@@ -229,7 +229,7 @@ struct MessageNode: Equatable {
 }
 
 /// Represents a oneof group within a protobuf message.
-struct OneofNode: Equatable {
+struct OneofNode: Equatable, Sendable {
   /// The oneof group name.
   let name: String
 

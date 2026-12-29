@@ -404,7 +404,7 @@ final class PerformanceBenchmark {
   /// Benchmark cache effectiveness.
   /// - Parameter filePath: Path to the proto file.
   /// - Returns: Benchmark result comparing cached vs non-cached performance.
-  func benchmarkCacheEffectiveness(_ filePath: String) -> BenchmarkResult {
+  func benchmarkCacheEffectiveness(_ filePath: String) async -> BenchmarkResult {
     guard let cache = self.cache else {
       return BenchmarkResult(
         operation: "benchmarkCacheEffectiveness (no cache)",
@@ -417,7 +417,7 @@ final class PerformanceBenchmark {
     var measurements: [Measurement] = []
 
     // Clear cache first
-    cache.clearAll()
+    await cache.clearAll()
 
     for _ in 0..<configuration.iterations {
       let measurement: (duration: TimeInterval, memoryUsage: Int64, success: Bool, error: ProtoParseError?)
@@ -451,7 +451,7 @@ final class PerformanceBenchmark {
   /// Run comprehensive benchmark suite on test files.
   /// - Parameter testFilesDirectory: Directory containing test proto files.
   /// - Returns: Complete benchmark suite results.
-  func runComprehensiveSuite(_ testFilesDirectory: String) -> BenchmarkSuite {
+  func runComprehensiveSuite(_ testFilesDirectory: String) async -> BenchmarkSuite {
     let startTime = Date()
     var results: [BenchmarkResult] = []
 
@@ -465,7 +465,7 @@ final class PerformanceBenchmark {
         results.append(benchmarkDescriptorGeneration(filePath))
 
         if cache != nil {
-          results.append(benchmarkCacheEffectiveness(filePath))
+          results.append(await benchmarkCacheEffectiveness(filePath))
         }
       }
 

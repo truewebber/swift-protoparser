@@ -1,7 +1,7 @@
 import Foundation
 
 /// Represents a protobuf service definition.
-struct ServiceNode: Equatable {
+struct ServiceNode: Equatable, Sendable {
   /// The service name.
   let name: String
 
@@ -33,7 +33,7 @@ struct ServiceNode: Equatable {
 }
 
 /// Represents an RPC method within a protobuf service.
-struct RPCMethodNode: Equatable {
+struct RPCMethodNode: Equatable, Sendable {
   /// The method name.
   let name: String
 
@@ -84,7 +84,7 @@ struct RPCMethodNode: Equatable {
 }
 
 /// Represents the streaming type of an RPC method.
-enum RPCStreamingType: String, CaseIterable {
+enum RPCStreamingType: String, CaseIterable, Sendable {
   case unary = "unary"
   case serverStreaming = "server_streaming"
   case clientStreaming = "client_streaming"

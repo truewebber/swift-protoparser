@@ -13,7 +13,7 @@ final class DescriptorProtoIntegrationTests: XCTestCase {
   // MARK: - Helpers
 
   private func descriptorProtoPath() -> String {
-    let thisFileURL = URL(fileURLWithPath: #file)
+    let thisFileURL = URL(fileURLWithPath: #filePath)
     let projectDirectory =
       thisFileURL
       .deletingLastPathComponent()  // Integration

@@ -12,7 +12,6 @@ final class PerformanceCacheTests: XCTestCase {
   }
 
   override func tearDown() {
-    cache.clearAll()
     cache = nil
     super.tearDown()
   }
@@ -51,7 +50,7 @@ final class PerformanceCacheTests: XCTestCase {
 
   // MARK: - AST Caching Tests
 
-  func testASTCaching() {
+  func testASTCaching() async {
     let protoContent = """
       syntax = "proto3";
       package test;
@@ -69,25 +68,25 @@ final class PerformanceCacheTests: XCTestCase {
     let parseTime: TimeInterval = 0.05
 
     // Cache AST
-    cache.cacheAST(ast, for: filePath, contentHash: contentHash, fileSize: fileSize, parseTime: parseTime)
+    await cache.cacheAST(ast, for: filePath, contentHash: contentHash, fileSize: fileSize, parseTime: parseTime)
 
     // Retrieve cached AST
-    let cachedAST = cache.getCachedAST(for: filePath, contentHash: contentHash)
+    let cachedAST = await cache.getCachedAST(for: filePath, contentHash: contentHash)
     XCTAssertNotNil(cachedAST)
     XCTAssertEqual(cachedAST?.package, ast.package)
     XCTAssertEqual(cachedAST?.syntax, ast.syntax)
     XCTAssertEqual(cachedAST?.messages.count, ast.messages.count)
   }
 
-  func testASTCacheMiss() {
+  func testASTCacheMiss() async {
     let filePath = "/test/file.proto"
     let contentHash = "nonexistent_hash"
 
-    let cachedAST = cache.getCachedAST(for: filePath, contentHash: contentHash)
+    let cachedAST = await cache.getCachedAST(for: filePath, contentHash: contentHash)
     XCTAssertNil(cachedAST)
   }
 
-  func testASTCacheInvalidation() {
+  func testASTCacheInvalidation() async {
     let ast = createTestAST()
     let filePath = "/test/file.proto"
     let oldContentHash = "old_hash"
@@ -96,21 +95,21 @@ final class PerformanceCacheTests: XCTestCase {
     let parseTime: TimeInterval = 0.05
 
     // Cache with old hash
-    cache.cacheAST(ast, for: filePath, contentHash: oldContentHash, fileSize: fileSize, parseTime: parseTime)
+    await cache.cacheAST(ast, for: filePath, contentHash: oldContentHash, fileSize: fileSize, parseTime: parseTime)
 
     // Try to retrieve with new hash (should miss)
-    let cachedAST = cache.getCachedAST(for: filePath, contentHash: newContentHash)
+    let cachedAST = await cache.getCachedAST(for: filePath, contentHash: newContentHash)
     XCTAssertNil(cachedAST)
 
     // Should still be able to retrieve with old hash
-    let oldCachedAST = cache.getCachedAST(for: filePath, contentHash: oldContentHash)
+    let oldCachedAST = await cache.getCachedAST(for: filePath, contentHash: oldContentHash)
     XCTAssertNotNil(oldCachedAST)
   }
 
   // MARK: - Statistics Tests
 
-  func testInitialStatistics() {
-    let stats = cache.getStatistics()
+  func testInitialStatistics() async {
+    let stats = await cache.getStatistics()
     XCTAssertEqual(stats.astCacheHits, 0)
     XCTAssertEqual(stats.astCacheMisses, 0)
     XCTAssertEqual(stats.descriptorCacheHits, 0)
@@ -121,7 +120,7 @@ final class PerformanceCacheTests: XCTestCase {
     XCTAssertEqual(stats.astHitRate, 0.0)
   }
 
-  func testCacheHitStatistics() {
+  func testCacheHitStatistics() async {
     let ast = createTestAST()
     let filePath = "/test/file.proto"
     let contentHash = "test_hash"
@@ -129,31 +128,31 @@ final class PerformanceCacheTests: XCTestCase {
     let parseTime: TimeInterval = 0.05
 
     // Cache AST
-    cache.cacheAST(ast, for: filePath, contentHash: contentHash, fileSize: fileSize, parseTime: parseTime)
+    await cache.cacheAST(ast, for: filePath, contentHash: contentHash, fileSize: fileSize, parseTime: parseTime)
 
     // First retrieval (hit)
-    _ = cache.getCachedAST(for: filePath, contentHash: contentHash)
+    _ = await cache.getCachedAST(for: filePath, contentHash: contentHash)
 
     // Second retrieval (another hit)
-    _ = cache.getCachedAST(for: filePath, contentHash: contentHash)
+    _ = await cache.getCachedAST(for: filePath, contentHash: contentHash)
 
-    let stats = cache.getStatistics()
+    let stats = await cache.getStatistics()
     XCTAssertEqual(stats.astCacheHits, 2)
     XCTAssertEqual(stats.astCacheMisses, 0)
     XCTAssertEqual(stats.astHitRate, 1.0)
   }
 
-  func testCacheMissStatistics() {
+  func testCacheMissStatistics() async {
     // Try to retrieve non-existent entry
-    _ = cache.getCachedAST(for: "/nonexistent", contentHash: "nonexistent")
+    _ = await cache.getCachedAST(for: "/nonexistent", contentHash: "nonexistent")
 
-    let stats = cache.getStatistics()
+    let stats = await cache.getStatistics()
     XCTAssertEqual(stats.astCacheHits, 0)
     XCTAssertEqual(stats.astCacheMisses, 1)
     XCTAssertEqual(stats.astHitRate, 0.0)
   }
 
-  func testMixedCacheStatistics() {
+  func testMixedCacheStatistics() async {
     let ast = createTestAST()
     let filePath = "/test/file.proto"
     let contentHash = "test_hash"
@@ -161,16 +160,16 @@ final class PerformanceCacheTests: XCTestCase {
     let parseTime: TimeInterval = 0.05
 
     // Cache AST
-    cache.cacheAST(ast, for: filePath, contentHash: contentHash, fileSize: fileSize, parseTime: parseTime)
+    await cache.cacheAST(ast, for: filePath, contentHash: contentHash, fileSize: fileSize, parseTime: parseTime)
 
     // One hit
-    _ = cache.getCachedAST(for: filePath, contentHash: contentHash)
+    _ = await cache.getCachedAST(for: filePath, contentHash: contentHash)
 
     // Two misses
-    _ = cache.getCachedAST(for: "/nonexistent1", contentHash: "nonexistent1")
-    _ = cache.getCachedAST(for: "/nonexistent2", contentHash: "nonexistent2")
+    _ = await cache.getCachedAST(for: "/nonexistent1", contentHash: "nonexistent1")
+    _ = await cache.getCachedAST(for: "/nonexistent2", contentHash: "nonexistent2")
 
-    let stats = cache.getStatistics()
+    let stats = await cache.getStatistics()
     XCTAssertEqual(stats.astCacheHits, 1)
     XCTAssertEqual(stats.astCacheMisses, 2)
     XCTAssertEqual(stats.astHitRate, 1.0 / 3.0, accuracy: 0.01)
@@ -178,7 +177,7 @@ final class PerformanceCacheTests: XCTestCase {
 
   // MARK: - Cache Management Tests
 
-  func testClearAll() {
+  func testClearAll() async {
     let ast = createTestAST()
     let filePath = "/test/file.proto"
     let contentHash = "test_hash"
@@ -186,21 +185,21 @@ final class PerformanceCacheTests: XCTestCase {
     let parseTime: TimeInterval = 0.05
 
     // Cache AST
-    cache.cacheAST(ast, for: filePath, contentHash: contentHash, fileSize: fileSize, parseTime: parseTime)
+    await cache.cacheAST(ast, for: filePath, contentHash: contentHash, fileSize: fileSize, parseTime: parseTime)
 
     // Verify it's cached
-    let cachedAST = cache.getCachedAST(for: filePath, contentHash: contentHash)
+    let cachedAST = await cache.getCachedAST(for: filePath, contentHash: contentHash)
     XCTAssertNotNil(cachedAST)
 
     // Clear cache
-    cache.clearAll()
+    await cache.clearAll()
 
     // Verify it's gone
-    let clearedAST = cache.getCachedAST(for: filePath, contentHash: contentHash)
+    let clearedAST = await cache.getCachedAST(for: filePath, contentHash: contentHash)
     XCTAssertNil(clearedAST)
 
     // After clearAll(), statistics should be reset, but the check above adds 1 miss
-    let stats = cache.getStatistics()
+    let stats = await cache.getStatistics()
     XCTAssertEqual(stats.astCacheHits, 0)
     XCTAssertEqual(stats.astCacheMisses, 1)  // The miss from checking cleared cache
   }
@@ -234,22 +233,32 @@ final class PerformanceCacheTests: XCTestCase {
 
   // MARK: - Performance Tests
 
-  func testCachePerformance() {
+  func testCachePerformance() async {
     let ast = createTestAST()
     let contentHash = "test_hash"
     let fileSize: Int64 = 1024
     let parseTime: TimeInterval = 0.05
 
-    // Measure caching performance
-    measure {
-      for i in 0..<1000 {
-        let filePath = "/test/file_\(i).proto"
-        cache.cacheAST(ast, for: filePath, contentHash: "\(contentHash)_\(i)", fileSize: fileSize, parseTime: parseTime)
-      }
+    // Time caching by hand: XCTest's `measure` takes a synchronous block and cannot await the cache actor.
+    let cachingStart = Date()
+    for i in 0..<1000 {
+      let filePath = "/test/file_\(i).proto"
+      await cache.cacheAST(
+        ast,
+        for: filePath,
+        contentHash: "\(contentHash)_\(i)",
+        fileSize: fileSize,
+        parseTime: parseTime
+      )
     }
+    let cachingTime = Date().timeIntervalSince(cachingStart)
+
+    let lastEntry = await cache.getCachedAST(for: "/test/file_999.proto", contentHash: "\(contentHash)_999")
+    XCTAssertNotNil(lastEntry)
+    XCTAssertLessThan(cachingTime, 10.0)
   }
 
-  func testCacheRetrievalPerformance() {
+  func testCacheRetrievalPerformance() async {
     let ast = createTestAST()
     let contentHash = "test_hash"
     let fileSize: Int64 = 1024
@@ -258,16 +267,79 @@ final class PerformanceCacheTests: XCTestCase {
     // Cache many entries
     for i in 0..<1000 {
       let filePath = "/test/file_\(i).proto"
-      cache.cacheAST(ast, for: filePath, contentHash: "\(contentHash)_\(i)", fileSize: fileSize, parseTime: parseTime)
+      await cache.cacheAST(
+        ast,
+        for: filePath,
+        contentHash: "\(contentHash)_\(i)",
+        fileSize: fileSize,
+        parseTime: parseTime
+      )
     }
 
-    // Measure retrieval performance
-    measure {
-      for i in 0..<1000 {
-        let filePath = "/test/file_\(i).proto"
-        _ = cache.getCachedAST(for: filePath, contentHash: "\(contentHash)_\(i)")
+    // Time retrieval by hand: XCTest's `measure` takes a synchronous block and cannot await the cache actor.
+    let retrievalStart = Date()
+    for i in 0..<1000 {
+      let filePath = "/test/file_\(i).proto"
+      _ = await cache.getCachedAST(for: filePath, contentHash: "\(contentHash)_\(i)")
+    }
+    let retrievalTime = Date().timeIntervalSince(retrievalStart)
+
+    let stats = await cache.getStatistics()
+    XCTAssertEqual(stats.astCacheHits, 1000)
+    XCTAssertLessThan(retrievalTime, 10.0)
+  }
+
+  // MARK: - Concurrency Tests
+
+  func test_cacheAST_whenCalledFromConcurrentTasks_storesEveryEntry() async {
+    let ast = createTestAST()
+    let entryCount = 100
+    let sharedCache = PerformanceCache(configuration: .default)
+
+    await withTaskGroup(of: Void.self) { group in
+      for index in 0..<entryCount {
+        group.addTask {
+          await sharedCache.cacheAST(
+            ast,
+            for: "/test/concurrent_\(index).proto",
+            contentHash: "hash_\(index)",
+            fileSize: 1024,
+            parseTime: 0.01
+          )
+        }
       }
     }
+
+    var storedEntries = 0
+    for index in 0..<entryCount {
+      let cached = await sharedCache.getCachedAST(for: "/test/concurrent_\(index).proto", contentHash: "hash_\(index)")
+      if cached != nil {
+        storedEntries += 1
+      }
+    }
+    XCTAssertEqual(storedEntries, entryCount)
+  }
+
+  func test_getCachedAST_whenCalledFromConcurrentTasks_countsEveryHitAndMiss() async {
+    let ast = createTestAST()
+    let lookupCount = 100
+    let sharedCache = PerformanceCache(configuration: .default)
+    await sharedCache.cacheAST(ast, for: "/test/shared.proto", contentHash: "shared", fileSize: 1024, parseTime: 0.01)
+
+    await withTaskGroup(of: Void.self) { group in
+      for _ in 0..<lookupCount {
+        group.addTask {
+          _ = await sharedCache.getCachedAST(for: "/test/shared.proto", contentHash: "shared")
+        }
+        group.addTask {
+          _ = await sharedCache.getCachedAST(for: "/test/absent.proto", contentHash: "absent")
+        }
+      }
+    }
+
+    let stats = await sharedCache.getStatistics()
+    XCTAssertEqual(stats.astCacheHits, lookupCount)
+    XCTAssertEqual(stats.astCacheMisses, lookupCount)
   }
 
   // MARK: - Helper Methods

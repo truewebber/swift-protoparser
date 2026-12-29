@@ -22,7 +22,7 @@ import Foundation
 ///
 /// DescriptorBuilder responsibilities (SPP-5b) are not covered here; this node captures
 /// the raw parse result only.
-struct GroupFieldNode: Equatable {
+struct GroupFieldNode: Equatable, Sendable {
   /// The field label (optional, required, or repeated).
   let label: FieldLabel
 

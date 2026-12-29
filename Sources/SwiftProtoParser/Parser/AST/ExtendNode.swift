@@ -5,7 +5,7 @@ import Foundation
 /// In proto3, extend statements are only allowed for extending Well-Known Types
 /// like google.protobuf.FileOptions, google.protobuf.MessageOptions, etc.
 /// for custom options.
-struct ExtendNode: Equatable {
+struct ExtendNode: Equatable, Sendable {
   /// The type being extended (e.g., "google.protobuf.FileOptions").
   let extendedType: String
 

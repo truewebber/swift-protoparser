@@ -491,7 +491,7 @@ final class PerformanceBenchmarkTests: XCTestCase {
 
   // MARK: - Cache Effectiveness Benchmark Tests
 
-  func testBenchmarkCacheEffectiveness() {
+  func testBenchmarkCacheEffectiveness() async {
     let protoContent = """
       syntax = "proto3";
       package test.cache;
@@ -504,17 +504,17 @@ final class PerformanceBenchmarkTests: XCTestCase {
     let protoFile = tempDir.appendingPathComponent("cache.proto")
     try! protoContent.write(to: protoFile, atomically: true, encoding: .utf8)
 
-    let result = benchmark.benchmarkCacheEffectiveness(protoFile.path)
+    let result = await benchmark.benchmarkCacheEffectiveness(protoFile.path)
 
     XCTAssertTrue(result.operation.contains("cache.proto"))
     XCTAssertEqual(result.measurements.count, 3)
     XCTAssertGreaterThan(result.successRate, 0.0)
   }
 
-  func testBenchmarkCacheEffectivenessNoCache() {
+  func testBenchmarkCacheEffectivenessNoCache() async {
     let noCacheBenchmark = PerformanceBenchmark(configuration: .quick, cache: nil, incrementalParser: nil)
 
-    let result = noCacheBenchmark.benchmarkCacheEffectiveness("/any/path")
+    let result = await noCacheBenchmark.benchmarkCacheEffectiveness("/any/path")
 
     XCTAssertTrue(result.operation.contains("no cache"))
     XCTAssertEqual(result.measurements.count, 0)
@@ -522,7 +522,7 @@ final class PerformanceBenchmarkTests: XCTestCase {
 
   // MARK: - Comprehensive Suite Tests
 
-  func testRunComprehensiveSuite() {
+  func testRunComprehensiveSuite() async {
     // Create test files
     for i in 1...3 {
       let content = """
@@ -538,7 +538,7 @@ final class PerformanceBenchmarkTests: XCTestCase {
       try! content.write(to: file, atomically: true, encoding: .utf8)
     }
 
-    let suite = benchmark.runComprehensiveSuite(tempDir.path)
+    let suite = await benchmark.runComprehensiveSuite(tempDir.path)
 
     XCTAssertEqual(suite.name, "ComprehensiveSuite")
     XCTAssertGreaterThan(suite.results.count, 0)
@@ -547,18 +547,18 @@ final class PerformanceBenchmarkTests: XCTestCase {
     XCTAssertLessThanOrEqual(suite.overallSuccessRate, 1.0)
   }
 
-  func testRunComprehensiveSuiteEmptyDirectory() {
+  func testRunComprehensiveSuiteEmptyDirectory() async {
     let emptyDir = tempDir.appendingPathComponent("empty")
     try! FileManager.default.createDirectory(at: emptyDir, withIntermediateDirectories: true)
 
-    let suite = benchmark.runComprehensiveSuite(emptyDir.path)
+    let suite = await benchmark.runComprehensiveSuite(emptyDir.path)
 
     XCTAssertEqual(suite.name, "ComprehensiveSuite")
     XCTAssertGreaterThan(suite.results.count, 0)  // Should have directory benchmark
   }
 
-  func testRunComprehensiveSuiteNonExistent() {
-    let suite = benchmark.runComprehensiveSuite("/nonexistent/directory")
+  func testRunComprehensiveSuiteNonExistent() async {
+    let suite = await benchmark.runComprehensiveSuite("/nonexistent/directory")
 
     XCTAssertEqual(suite.name, "ComprehensiveSuite")
     XCTAssertGreaterThan(suite.results.count, 0)

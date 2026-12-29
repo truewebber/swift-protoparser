@@ -9,7 +9,7 @@ import SwiftProtobuf
 /// - Dependency resolution result caching
 /// - Memory-aware cache eviction policies
 /// - Performance metrics and monitoring
-final class PerformanceCache {
+actor PerformanceCache {
 
   // MARK: - Cache Entry Types
 
@@ -109,8 +109,6 @@ final class PerformanceCache {
   private var insertionSequence: Int = 0
 
   private let configuration: Configuration
-  private let queue = DispatchQueue(label: "com.swiftprotoparser.cache", attributes: .concurrent)
-  private var monitoringTask: Task<Void, Never>?
 
   // MARK: - Performance Metrics
 
@@ -176,46 +174,15 @@ final class PerformanceCache {
   ///   - contentHash: Hash of the file content.
   /// - Returns: Cached AST if available and valid.
   func getCachedAST(for filePath: String, contentHash: String) -> ProtoAST? {
-    return queue.sync {
-      guard let entry = astCache[filePath],
-        entry.contentHash == contentHash,
-        !isExpired(entry.createdAt)
-      else {
-        // Miss - update stats synchronously for immediate feedback
-        var newStats = stats
-        newStats = Statistics(
-          astCacheHits: newStats.astCacheHits,
-          astCacheMisses: newStats.astCacheMisses + 1,
-          descriptorCacheHits: newStats.descriptorCacheHits,
-          descriptorCacheMisses: newStats.descriptorCacheMisses,
-          dependencyCacheHits: newStats.dependencyCacheHits,
-          dependencyCacheMisses: newStats.dependencyCacheMisses,
-          totalMemoryUsage: newStats.totalMemoryUsage,
-          evictionCount: newStats.evictionCount,
-          averageParseTime: newStats.averageParseTime,
-          averageBuildTime: newStats.averageBuildTime
-        )
-        stats = newStats
-        return nil
-      }
-
-      // Hit - update entry and stats
-      let updatedEntry = ASTCacheEntry(
-        ast: entry.ast,
-        contentHash: entry.contentHash,
-        fileSize: entry.fileSize,
-        parseTime: entry.parseTime,
-        createdAt: entry.createdAt,
-        accessCount: entry.accessCount + 1,
-        lastAccessed: Date(),
-        insertionOrder: entry.insertionOrder
-      )
-      astCache[filePath] = updatedEntry
-
+    guard let entry = astCache[filePath],
+      entry.contentHash == contentHash,
+      !isExpired(entry.createdAt)
+    else {
+      // Miss - update stats synchronously for immediate feedback
       var newStats = stats
       newStats = Statistics(
-        astCacheHits: newStats.astCacheHits + 1,
-        astCacheMisses: newStats.astCacheMisses,
+        astCacheHits: newStats.astCacheHits,
+        astCacheMisses: newStats.astCacheMisses + 1,
         descriptorCacheHits: newStats.descriptorCacheHits,
         descriptorCacheMisses: newStats.descriptorCacheMisses,
         dependencyCacheHits: newStats.dependencyCacheHits,
@@ -226,9 +193,38 @@ final class PerformanceCache {
         averageBuildTime: newStats.averageBuildTime
       )
       stats = newStats
-
-      return entry.ast
+      return nil
     }
+
+    // Hit - update entry and stats
+    let updatedEntry = ASTCacheEntry(
+      ast: entry.ast,
+      contentHash: entry.contentHash,
+      fileSize: entry.fileSize,
+      parseTime: entry.parseTime,
+      createdAt: entry.createdAt,
+      accessCount: entry.accessCount + 1,
+      lastAccessed: Date(),
+      insertionOrder: entry.insertionOrder
+    )
+    astCache[filePath] = updatedEntry
+
+    var newStats = stats
+    newStats = Statistics(
+      astCacheHits: newStats.astCacheHits + 1,
+      astCacheMisses: newStats.astCacheMisses,
+      descriptorCacheHits: newStats.descriptorCacheHits,
+      descriptorCacheMisses: newStats.descriptorCacheMisses,
+      dependencyCacheHits: newStats.dependencyCacheHits,
+      dependencyCacheMisses: newStats.dependencyCacheMisses,
+      totalMemoryUsage: newStats.totalMemoryUsage,
+      evictionCount: newStats.evictionCount,
+      averageParseTime: newStats.averageParseTime,
+      averageBuildTime: newStats.averageBuildTime
+    )
+    stats = newStats
+
+    return entry.ast
   }
 
   /// Cache parsed AST for a file.
@@ -613,12 +609,23 @@ final class PerformanceCache {
     )
   }
 
-  private func startPerformanceMonitoring() {
-    // Start a task to periodically clear expired entries
-    monitoringTask = Task { [weak self] in
-      while !Task.isCancelled {
-        try? await Task.sleep(nanoseconds: 300_000_000_000)  // 300 seconds
-        self?.clearExpired()
+  /// Starts a background task that periodically clears expired entries.
+  ///
+  /// The task holds the cache weakly and ends once the cache is deallocated or the task is cancelled.
+  private nonisolated func startPerformanceMonitoring() {
+    Task { [weak self] in
+      while true {
+        do {
+          try await Task.sleep(nanoseconds: 300_000_000_000)  // 300 seconds
+        }
+        catch {
+          return  // Cancelled: stop monitoring.
+        }
+
+        guard let self else {
+          return
+        }
+        await self.clearExpired()
       }
     }
   }

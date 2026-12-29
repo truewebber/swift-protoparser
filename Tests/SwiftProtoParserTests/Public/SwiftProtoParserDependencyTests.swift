@@ -11,8 +11,8 @@ final class SwiftProtoParserDependencyTests: XCTestCase {
   // MARK: - Properties
 
   private var testResourcesPath: String {
-    // Use #file to determine the test directory location
-    let thisFileURL = URL(fileURLWithPath: #file)
+    // Use #filePath to determine the test directory location
+    let thisFileURL = URL(fileURLWithPath: #filePath)
     let projectDirectory = thisFileURL.deletingLastPathComponent().deletingLastPathComponent()
       .deletingLastPathComponent().deletingLastPathComponent()
     let resourcesPath = projectDirectory.appendingPathComponent("Tests/TestResources").path

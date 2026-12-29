@@ -107,7 +107,7 @@ final class ClientProtoIntegrationTests: XCTestCase {
   private func assertMatchesProtoc(
     protoFile: String,
     pbFile: String,
-    file: StaticString = #file,
+    file: StaticString = #filePath,
     line: UInt = #line
   ) throws {
     let protoPath = testResourcePath(for: "ClientProtos/\(protoFile)")
@@ -142,7 +142,7 @@ final class ClientProtoIntegrationTests: XCTestCase {
   private func assertCustomOptionsMatchGoTool(
     protoFile: String,
     pbFile: String,
-    file: StaticString = #file,
+    file: StaticString = #filePath,
     line: UInt = #line
   ) throws {
     let protoPath = testResourcePath(for: "ClientProtos/\(protoFile)")
@@ -376,7 +376,7 @@ final class ClientProtoIntegrationTests: XCTestCase {
   // MARK: - Path helpers
 
   private func testResourcePath(for relativePath: String) -> String {
-    let thisFile = URL(fileURLWithPath: #file)
+    let thisFile = URL(fileURLWithPath: #filePath)
     let projectRoot =
       thisFile
       .deletingLastPathComponent()  // ProductTests

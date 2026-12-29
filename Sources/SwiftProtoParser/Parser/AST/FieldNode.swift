@@ -1,7 +1,7 @@
 import Foundation
 
 /// Represents a field within a protobuf message.
-struct FieldNode: Equatable {
+struct FieldNode: Equatable, Sendable {
   /// The field name.
   let name: String
 
